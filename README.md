@@ -6,7 +6,7 @@ Random Forest and Explainable AI (SHAP).
 ## 📁 Files
 - `hypertension_risk_prediction.ipynb`: Main Colab notebook
 - `hypertension_dataset.csv`: Dataset
-- `report.tex`: IEEE-style research paper (can be compiled on Overleaf)
+- `AIML_HONOURS_Report.pdf`: IEEE-style research paper
 
 ## 🚀 How to Run
 1. Open in [Google Colab](https://colab.research.google.com)
