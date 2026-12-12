@@ -1,0 +1,181 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+
+\begin{document}
+
+\title{Hypertension Risk Prediction using Explainable AI and Machine Learning Models}
+
+\author{\IEEEauthorblockN{Krish R. Nisar}
+\IEEEauthorblockA{Dept. of Computer Engineering (AIML)\\
+Shah \& Anchor Kutchhi Engineering College\\
+Mumbai, India\\
+Email: krish.16929@sakec.ac.in}}
+
+\maketitle
+
+\begin{abstract}
+Hypertension raises the risk of heart attack and stroke, and many people who have it do not have it under control. This study predicts whether a person has hypertension from ten health and lifestyle attributes, using a dataset of 1,985 records. We compare logistic regression with a random forest on a held-out set of 397 records. The random forest reached 95\% accuracy and a ROC-AUC of 0.991, against 88\% and 0.954 for logistic regression. Permutation importance and SHAP (SHapley Additive exPlanations) show that the model relies most on blood pressure history, followed by family history and age. The results come from a single split of one dataset whose origin is not documented, so they should not be read as evidence of clinical performance.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hypertension, machine learning, random forest, explainable AI, SHAP, permutation importance
+\end{IEEEkeywords}
+
+\section{Introduction}
+The World Health Organization estimates that 1.4 billion people were living with hypertension in 2024, and that just over one in five of them had it under control \cite{who2025}. Diagnosis rests on measuring blood pressure \cite{jnc7}. A model that estimates risk from information a person can report could help decide who should be measured first.
+
+Machine learning is increasingly applied to clinical prediction \cite{rajkomar2019}. A prediction that comes without reasons is hard for a clinician to check, which has led to work on interpretable models and on methods that explain individual predictions \cite{doshi2017,ribeiro2016,lundberg2017}. This study builds a hypertension classifier from structured data and examines which inputs drive its predictions.
+
+\section{Dataset and Preprocessing}
+
+\subsection{Dataset}
+The dataset has 1,985 records, each with ten input attributes and a binary label. Of these records, 1,032 (52\%) are labelled as having hypertension and 953 (48\%) are not. Table~\ref{tab:data} lists the attributes. The file has no names or other direct identifiers, and no gender, ethnicity or income attributes.
+
+\begin{table}[!t]
+\caption{Input Attributes}
+\label{tab:data}
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Attribute & Values in the dataset \\
+\midrule
+Age & 18 to 84 \\
+Salt intake & 2.5 to 16.4 \\
+Stress score & 0 to 10 \\
+Sleep duration & 1.5 to 11.4 \\
+BMI & 11.9 to 41.9 \\
+Blood pressure history & Normal, Prehypertension, Hypertension \\
+Medication & None, Beta Blocker, ACE Inhibitor, \\
+ & Diuretic, Other \\
+Family history & Yes, No \\
+Exercise level & Low, Moderate, High \\
+Smoking status & Smoker, Non-Smoker \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Preprocessing}
+In the medication attribute, ``None'' means that the person takes no medication. It applies to 799 records and is kept as its own category, since common data loading defaults would treat the word as a missing value.
+
+The pipeline fills missing numerical values with the median and missing categorical values with the most frequent category. Numerical attributes are then standardised and categorical attributes are one-hot encoded. These steps are fitted on the training data only and applied to the test data.
+
+\section{Methodology}
+
+\subsection{Models}
+The data were split into 1,588 training records (80\%) and 397 test records (20\%), stratified by label with a fixed random seed. Two classifiers were trained with scikit-learn \cite{sklearn}:
+\begin{enumerate}
+\item logistic regression, a linear baseline, using the liblinear solver with at most 1,000 iterations;
+\item a random forest \cite{breiman2001} of 100 trees with a maximum depth of 10.
+\end{enumerate}
+Both used balanced class weights. We used these fixed settings and did not run a hyperparameter search.
+
+\subsection{Evaluation}
+We report accuracy, precision, recall and F1-score, together with the area under the receiver operating characteristic curve (ROC-AUC) and under the precision-recall curve (PR-AUC). The model with the higher ROC-AUC was carried forward to the explanation step.
+
+\subsection{Explanation Methods}
+Permutation importance shuffles one input column of the test set at a time and records the fall in accuracy \cite{breiman2001}. We averaged over 10 repeats. SHAP assigns each input a share of an individual prediction \cite{lundberg2017}. We used the tree explainer \cite{lundberg2020} on the random forest, with the test data in its encoded form.
+
+\section{Results and Discussion}
+
+\subsection{Model Performance}
+Table~\ref{tab:perf} compares the two models. The random forest scored higher on every measure, which suggests that the relationship between the inputs and the label is not well described by a linear boundary.
+
+\begin{table}[!t]
+\caption{Performance on the Test Set}
+\label{tab:perf}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Accuracy & F1 & ROC-AUC & PR-AUC \\
+\midrule
+Logistic regression & 0.88 & 0.88 & 0.954 & 0.961 \\
+Random forest & 0.95 & 0.95 & 0.991 & 0.992 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:class} gives the results for each class. For the hypertension class, the random forest had a precision of 0.97 and a recall of 0.93, so it missed about 7\% of positive cases at the default threshold. In screening, a missed case usually costs more than a false alarm, and a lower threshold may be preferable. Figs.~\ref{fig:roc} and~\ref{fig:pr} show the curves for the random forest.
+
+\begin{table}[!t]
+\caption{Results by Class}
+\label{tab:class}
+\centering
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Model & Class & Precision & Recall & F1 \\
+\midrule
+Logistic regression & No hypertension & 0.85 & 0.90 & 0.87 \\
+ & Hypertension & 0.90 & 0.86 & 0.88 \\
+Random forest & No hypertension & 0.93 & 0.97 & 0.95 \\
+ & Hypertension & 0.97 & 0.93 & 0.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/roc.png}
+\caption{ROC curve of the random forest.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/pr.png}
+\caption{Precision-recall curve of the random forest.}
+\label{fig:pr}
+\end{figure}
+
+\subsection{Feature Importance}
+Fig.~\ref{fig:perm} shows the permutation importance of each input. Blood pressure history has the largest value (0.230), followed by family history (0.125), age (0.108) and smoking status (0.093). Exercise level (0.008) and medication (0.003) contribute very little.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/importance.png}
+\caption{Permutation feature importance on the test set.}
+\label{fig:perm}
+\end{figure}
+
+\subsection{SHAP Analysis}
+Fig.~\ref{fig:shap} shows the SHAP values for the hypertension class. A history of hypertension has the largest effect and raises the predicted risk. Older age, higher stress, smoking and a family history of hypertension also raise it. Very short sleep, high BMI and high salt intake raise the risk for a smaller group of records.
+
+SHAP treats each encoded column separately, so the effect of a categorical attribute is divided among several rows. Its ranking is therefore not directly comparable with Fig.~\ref{fig:perm}. Both methods place blood pressure history first. These values describe what the model learned and do not show that any attribute causes hypertension.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/shap.png}
+\caption{SHAP summary plot for the hypertension class.}
+\label{fig:shap}
+\end{figure}
+
+\section{Ethical Considerations}
+The dataset records neither gender nor ethnicity nor income, so we could not test whether performance differs across these groups. Leaving them out does not by itself make the model fair, because other inputs may be correlated with them. Age is an input, and performance should be checked across age groups before any use. Real patient data would need consent, removal of identifiers and handling under local privacy law. The model should support a clinician's judgment and should not replace a blood pressure measurement.
+
+\section{Limitations}
+The source and collection method of the dataset are not documented, so we do not know how the labels were assigned or which population the records represent. All scores come from one train-test split, without cross-validation or an external test set. The same test set was used to choose between the two models and to report their scores. Finally, blood pressure history is the strongest input, and a model that depends on it may be less useful for people whose blood pressure has never been measured.
+
+\section{Conclusion and Future Work}
+A random forest predicted the hypertension label with 95\% accuracy and a ROC-AUC of 0.991 on held-out data, ahead of logistic regression. Its predictions depended mostly on blood pressure history, family history and age. Future work should use cross-validation, test the model on data from a documented clinical source, measure performance without blood pressure history, and choose a decision threshold suited to screening.
+
+\section*{Acknowledgment}
+The author thanks Shah \& Anchor Kutchhi Engineering College for academic support and resources.
+
+\def\UrlBreaks{\do\/\do-\do.}
+\begin{thebibliography}{9}
+\bibitem{who2025} World Health Organization, ``Uncontrolled high blood pressure puts over a billion people at risk,'' Sep. 23, 2025. [Online]. Available:\hfil\break \url{https://www.who.int/news/item/23-09-2025-uncontrolled-high-blood-pressure-puts-over-a-billion-people-at-risk}
+\bibitem{jnc7} A. V. Chobanian \emph{et al.}, ``Seventh report of the Joint National Committee on Prevention, Detection, Evaluation, and Treatment of High Blood Pressure,'' \emph{Hypertension}, vol. 42, no. 6, pp. 1206--1252, 2003.
+\bibitem{rajkomar2019} A. Rajkomar, J. Dean, and I. Kohane, ``Machine learning in medicine,'' \emph{N. Engl. J. Med.}, vol. 380, no. 14, pp. 1347--1358, 2019.
+\bibitem{doshi2017} F. Doshi-Velez and B. Kim, ``Towards a rigorous science of interpretable machine learning,'' arXiv:1702.08608, 2017.
+\bibitem{ribeiro2016} M. T. Ribeiro, S. Singh, and C. Guestrin, ```Why should I trust you?': Explaining the predictions of any classifier,'' in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016, pp. 1135--1144.
+\bibitem{lundberg2017} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \emph{Advances in Neural Information Processing Systems}, vol. 30, 2017.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{lundberg2020} S. M. Lundberg \emph{et al.}, ``From local explanations to global understanding with explainable AI for trees,'' \emph{Nat. Mach. Intell.}, vol. 2, pp. 56--67, 2020.
+\end{thebibliography}
+
+\end{document}

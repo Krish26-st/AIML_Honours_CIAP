@@ -77,10 +77,11 @@ The last cell saves the chosen model to `hypertension_model.pkl`.
 |---|---|
 | [`hypertension_risk_prediction.ipynb`](hypertension_risk_prediction.ipynb) | Analysis and models |
 | [`hypertension_dataset.csv`](hypertension_dataset.csv) | Dataset |
-| [`AIML_HONOURS_Report.pdf`](AIML_HONOURS_Report.pdf) | IEEE-style report with background and references |
+| [`AIML_HONOURS_Report.pdf`](AIML_HONOURS_Report.pdf) | IEEE-format report with method, results and references |
+| [`report/`](report) | LaTeX source and figures for the report |
 | [`assets/`](assets) | Figures used in this README |
 
-Some results in the report differ from the notebook's saved output. This README follows the notebook.
+To rebuild the report, run `latexmk -pdf report.tex` inside `report/`. It needs a LaTeX installation with the IEEEtran class.
 
 ## Author
 
