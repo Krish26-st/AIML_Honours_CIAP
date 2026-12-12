@@ -2,7 +2,7 @@
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Krish26-st/AIML_Honours_CIAP/blob/main/hypertension_risk_prediction.ipynb)
 
-This project predicts whether a person has hypertension from age, sleep, stress, salt intake, medical history and similar health data. It compares logistic regression with a random forest, then uses permutation importance to see which inputs the model relies on.
+This project predicts whether a person has hypertension from age, sleep, stress, salt intake, medical history and similar health data. It compares logistic regression with a random forest, then uses permutation importance and SHAP to see which inputs the model relies on.
 
 It is a student project and is not meant for medical use.
 
@@ -12,8 +12,8 @@ Scores on a held-out test set of 397 records (20% of the data):
 
 | Model | Accuracy | F1 (weighted) | ROC-AUC | PR-AUC |
 |---|---|---|---|---|
-| Logistic regression | 0.87 | 0.87 | 0.954 | 0.961 |
-| Random forest | 0.95 | 0.95 | 0.992 | 0.993 |
+| Logistic regression | 0.88 | 0.88 | 0.954 | 0.961 |
+| Random forest | 0.95 | 0.95 | 0.991 | 0.992 |
 
 | Random forest ROC curve | Random forest precision-recall curve |
 |---|---|
@@ -21,22 +21,15 @@ Scores on a held-out test set of 397 records (20% of the data):
 
 ### What the model relies on
 
-Permutation importance measures how much the model's score drops when one column is shuffled. A larger number means the model depends more on that column.
+Permutation importance measures how much the model's score drops when one column is shuffled. Blood pressure history matters most, followed by family history and age.
 
-| Input | Importance |
-|---|---|
-| Blood pressure history | 0.229 |
-| Family history | 0.124 |
-| Age | 0.107 |
-| Smoking status | 0.089 |
-| Stress score | 0.070 |
-| BMI | 0.048 |
-| Salt intake | 0.043 |
-| Sleep duration | 0.038 |
-| Exercise level | 0.000 |
-| Medication | -0.006 |
+![Permutation feature importance](assets/permutation_importance.png)
 
-The values come from the notebook's saved run. The names differ from the notebook's chart, which labels them incorrectly (see [known issues](#known-issues)).
+SHAP shows the direction of each effect. In this model, a history of hypertension, older age, higher stress, smoking and a family history push the predicted risk up. Very short sleep, high BMI and high salt intake also raise it. Exercise level and medication make little difference.
+
+![SHAP summary plot](assets/shap_summary.png)
+
+These are patterns the model learned from this dataset. They do not show cause and effect.
 
 ## Data
 
@@ -50,7 +43,7 @@ The values come from the notebook's saved run. The names differ from the noteboo
 | `Sleep_Duration` | number |
 | `BMI` | number |
 | `BP_History` | category |
-| `Medication` | category |
+| `Medication` | category (`None` means no medication) |
 | `Family_History` | category |
 | `Exercise_Level` | category |
 | `Smoking_Status` | category |
@@ -77,12 +70,6 @@ jupyter notebook hypertension_risk_prediction.ipynb
 ```
 
 The last cell saves the chosen model to `hypertension_model.pkl`.
-
-## Known issues
-
-- The feature importance chart has the wrong names on its bars. Permutation importance returns one value per original column, but the notebook pairs those values with the one-hot encoded names.
-- pandas reads the text `None` in the `Medication` column as a missing value. The 799 affected records are then filled with the most common medication, `Beta Blocker`.
-- The SHAP step does not run. `TreeExplainer` is given the whole scikit-learn pipeline, which it does not support, so the notebook prints a message and skips the plots.
 
 ## Files
 
